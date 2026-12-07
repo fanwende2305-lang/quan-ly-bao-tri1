@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Bảo Trì Thiết Bị</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      background-color: #f3f5f7;
+      color: #1f2328;
+    }
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      color: #b45309;
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background-color: #f59e0b;
+      border-radius: 3px 3px 0 0;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header trên cùng màu xanh đen đậm (#1a2234) -->
+  <header class="bg-[#1a2234] text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-[#f59e0b]">
+          <i class="fa-solid fa-gear text-lg"></i>
+        </div>
+        <h1 data-i18n="appTitle" class="text-base sm:text-lg font-bold tracking-wide text-[#f59e0b] uppercase">
+          QUẢN LÝ BẢO TRÌ THIẾT BỊ
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Bộ chuyển đổi 3 ngôn ngữ -->
+        <div class="flex items-center bg-[#252f45] rounded-lg p-1 border border-slate-700">
+          <button onclick="setLanguage('vi')" id="lang-vi" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">🇻🇳 VI</button>
+          <button onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">🇬🇧 EN</button>
+          <button onclick="setLanguage('zh')" id="lang-zh" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">🇨🇳 中文</button>
+        </div>
+
+        <span data-i18n="roleAdmin" class="hidden sm:inline text-xs text-slate-300 font-medium">Quản trị viên</span>
+        <button onclick="handleLogout()" data-i18n="btnLogout" class="px-3 py-1.5 text-xs font-semibold bg-[#28334a] hover:bg-[#32405c] text-slate-200 border border-slate-600 rounded-lg transition">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh Menu Tab nền trắng -->
+    <nav class="bg-white border-b border-slate-200 text-slate-600">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto custom-scroll">
+        <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabOverview">Tổng quan</button>
+        <button onclick="switchTab('logs')" id="tab-logs" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabLogs">Nhật ký bảo trì</button>
+        <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabSchedule">Lịch bảo trì</button>
+        <button onclick="switchTab('equipment')" id="tab-equipment" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabEquipment">Quản lý thiết bị</button>
+        <button onclick="switchTab('staff')" id="tab-staff" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabStaff">Nhân viên</button>
+        <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabReports">Báo cáo</button>
+        <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabHistory">Lịch sử thay đổi</button>
+        <button onclick="switchTab('account')" id="tab-account" class="tab-btn px-4 py-3 text-sm whitespace-nowrap hover:text-slate-900" data-i18n="tabAccount">Tài khoản</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: TỔNG QUAN -->
+    <section id="view-overview" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 data-i18n="overviewTitle" class="text-2xl font-bold text-slate-900">Tổng quan hệ thống</h2>
+          <p data-i18n="overviewDesc" class="text-sm text-slate-500 mt-0.5">Theo dõi tình trạng thiết bị và hoạt động bảo trì</p>
+        </div>
+        <button onclick="openTaskModal()" class="px-4 py-2.5 bg-[#f59e0b] hover:bg-amber-600 text-slate-900 font-semibold text-sm rounded-lg shadow-sm transition inline-flex items-center gap-2 self-start sm:self-auto">
+          <i class="fa-solid fa-plus"></i>
+          <span data-i18n="btnCreateTask">Tạo công việc</span>
+        </button>
+      </div>
+
+      <!-- 4 Thẻ Thống Kê -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <p data-i18n="statTotalEq" class="text-sm font-medium text-slate-500">Tổng thiết bị</p>
+          <p id="ov-total-eq" class="text-3xl font-bold text-slate-900 mt-2">0</p>
+          <p data-i18n="statTotalEqSub" class="text-xs text-slate-400 mt-1">Thiết bị đã khai báo</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <p data-i18n="statActiveEq" class="text-sm font-medium text-slate-500">Đang hoạt động</p>
+          <p id="ov-active-eq" class="text-3xl font-bold text-emerald-600 mt-2">0</p>
+          <p data-i18n="statActiveEqSub" class="text-xs text-slate-400 mt-1">Thiết bị hoạt động bình thường</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <p data-i18n="statPending" class="text-sm font-medium text-slate-500">Chờ thực hiện</p>
+          <p id="ov-pending-tasks" class="text-3xl font-bold text-amber-600 mt-2">0</p>
+          <p data-i18n="statPendingSub" class="text-xs text-slate-400 mt-1">Công việc chưa hoàn thành</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <p data-i18n="statDone" class="text-sm font-medium text-slate-500">Đã hoàn thành</p>
+          <p id="ov-done-tasks" class="text-3xl font-bold text-blue-600 mt-2">0</p>
+          <p data-i18n="statDoneSub" class="text-xs text-slate-400 mt-1">Công việc đã xử lý</p>
+        </div>
+      </div>
+
+      <!-- 2 Cột bên dưới -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Cột trái: Lịch bảo trì sắp tới -->
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 data-i18n="upcomingTitle" class="font-bold text-slate-800">Lịch bảo trì sắp tới</h3>
+            <button onclick="switchTab('schedule')" class="text-xs font-semibold text-amber-600 hover:text-amber-700" data-i18n="viewAll">Xem tất cả →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-[#1e2638] text-white text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3" data-i18n="colEquipment">Thiết bị</th>
+                  <th class="px-4 py-3" data-i18n="colContent">Nội dung</th>
+                  <th class="px-4 py-3" data-i18n="colDueDate">Ngày dự kiến</th>
+                  <th class="px-4 py-3" data-i18n="colStatus">Trạng thái</th>
+                  <th class="px-4 py-3 text-center" data-i18n="colNotify">Nhắc việc</th>
+                </tr>
+              </thead>
+              <tbody id="ov-upcoming-body" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cột phải: Công việc mới cập nhật -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 data-i18n="recentTitle" class="font-bold text-slate-800">Công việc mới cập nhật</h3>
+            <button onclick="switchTab('logs')" class="text-xs font-semibold text-amber-600 hover:text-amber-700" data-i18n="openLogs">Mở nhật ký →</button>
+          </div>
+          <div id="ov-recent-list" class="divide-y divide-slate-100 p-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NHẬT KÝ BẢO TRÌ -->
+    <section id="view-logs" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 data-i18n="tabLogs" class="text-xl font-bold text-slate-900">Nhật ký bảo trì</h2>
+          <p data-i18n="logsDesc" class="text-xs text-slate-500">Quản lý chi tiết công việc bảo trì, sửa chữa và chi phí</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <label class="cursor-pointer px-3 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 rounded-lg inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-file-import text-blue-600"></i> <span data-i18n="btnImportCSV">Nhập CSV</span>
+            <input type="file" accept=".csv" class="hidden" onchange="importTasksCSV(event)" />
+          </label>
+          <button onclick="exportTasksCSV()" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-file-excel"></i> <span data-i18n="btnExportCSV">Xuất Excel (CSV)</span>
+          </button>
+          <button onclick="openTaskModal()" class="px-3.5 py-2 text-xs font-semibold bg-[#f59e0b] hover:bg-amber-600 text-slate-900 rounded-lg inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> <span data-i18n="btnCreateTask">Tạo công việc</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap gap-3">
+        <input type="text" id="logSearch" oninput="renderLogs()" class="flex-1 min-w-[200px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" data-i18n-placeholder="searchPlaceholder" placeholder="Tìm kiếm..." />
+        <select id="logStatusFilter" onchange="renderLogs()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+          <option value="ALL" data-i18n="filterAllStatus">Tất cả trạng thái</option>
+          <option value="pending" data-i18n="statusPending">Chờ thực hiện</option>
+          <option value="in_progress" data-i18n="statusInProgress">Đang xử lý</option>
+          <option value="done" data-i18n="statusDone">Hoàn thành</option>
+        </select>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="bg-[#1e2638] text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">#</th>
+              <th class="px-4 py-3" data-i18n="colEquipment">Thiết bị</th>
+              <th class="px-4 py-3" data-i18n="colType">Loại</th>
+              <th class="px-4 py-3" data-i18n="colContent">Nội dung</th>
+              <th class="px-4 py-3" data-i18n="colDueDate">Ngày dự kiến</th>
+              <th class="px-4 py-3" data-i18n="colAssignee">Người phụ trách</th>
+              <th class="px-4 py-3 text-right" data-i18n="colCost">Chi phí (VNĐ)</th>
+              <th class="px-4 py-3 text-center" data-i18n="colStatus">Trạng thái</th>
+              <th class="px-4 py-3 text-center" data-i18n="colActions">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: LỊCH BẢO TRÌ ĐỊNH KỲ -->
+    <section id="view-schedule" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 data-i18n="tabSchedule" class="text-xl font-bold text-slate-900">Lịch bảo trì</h2>
+          <p data-i18n="scheduleDesc" class="text-xs text-slate-500">Theo dõi chu kỳ bảo dưỡng định kỳ và gửi email nhắc việc khi gần đến hạn (≤ 7 ngày)</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="bg-[#1e2638] text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3" data-i18n="colEqCode">Mã TB</th>
+              <th class="px-4 py-3" data-i18n="colEqName">Tên thiết bị</th>
+              <th class="px-4 py-3" data-i18n="colLastDate">Bảo dưỡng gần nhất</th>
+              <th class="px-4 py-3 text-center" data-i18n="colCycleDays">Chu kỳ (ngày)</th>
+              <th class="px-4 py-3" data-i18n="colNextDate">Dự kiến tiếp theo</th>
+              <th class="px-4 py-3 text-center" data-i18n="colDaysLeft">Còn lại</th>
+              <th class="px-4 py-3" data-i18n="colAssignee">Người phụ trách</th>
+              <th class="px-4 py-3 text-center" data-i18n="colNotify">Gửi Email nhắc việc</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: QUẢN LÝ THIẾT BỊ (LOẠI A) -->
+    <section id="view-equipment" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 data-i18n="tabEquipment" class="text-xl font-bold text-slate-900">Quản lý thiết bị</h2>
+          <p data-i18n="eqDesc" class="text-xs text-slate-500">Danh sách thiết bị loại A định kỳ bảo dưỡng</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportEquipmentCSV()" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-file-excel"></i> <span data-i18n="btnExportCSV">Xuất Excel (CSV)</span>
+          </button>
+          <button onclick="openEquipmentModal()" class="px-3.5 py-2 text-xs font-semibold bg-[#f59e0b] hover:bg-amber-600 text-slate-900 rounded-lg inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> <span data-i18n="btnAddEq">Thêm thiết bị</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="bg-[#1e2638] text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3" data-i18n="colEqCode">Mã TB</th>
+              <th class="px-4 py-3" data-i18n="colEqName">Tên thiết bị</th>
+              <th class="px-4 py-3" data-i18n="colModel">Quy cách / Model</th>
+              <th class="px-4 py-3" data-i18n="colArea">Khu vực / Bộ phận</th>
+              <th class="px-4 py-3 text-center" data-i18n="colCycleDays">Chu kỳ (ngày)</th>
+              <th class="px-4 py-3" data-i18n="colAssignee">Người phụ trách</th>
+              <th class="px-4 py-3 text-center" data-i18n="colStatus">Trạng thái</th>
+              <th class="px-4 py-3 text-center" data-i18n="colActions">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="equipmentTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: NHÂN VIÊN -->
+    <section id="view-staff" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 data-i18n="tabStaff" class="text-xl font-bold text-slate-900">Nhân viên</h2>
+          <p data-i18n="staffDesc" class="text-xs text-slate-500">Danh sách kỹ thuật viên & Email nhận thông báo nhắc việc</p>
+        </div>
+        <button onclick="openStaffModal()" class="px-3.5 py-2 text-xs font-semibold bg-[#f59e0b] hover:bg-amber-600 text-slate-900 rounded-lg inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-user-plus"></i> <span data-i18n="btnAddStaff">Thêm nhân viên</span>
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="bg-[#1e2638] text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3" data-i18n="colStaffCode">Mã NV</th>
+              <th class="px-4 py-3" data-i18n="colStaffName">Họ tên</th>
+              <th class="px-4 py-3" data-i18n="colArea">Bộ phận</th>
+              <th class="px-4 py-3" data-i18n="colPhone">Số điện thoại</th>
+              <th class="px-4 py-3">Email</th>
+              <th class="px-4 py-3 text-center" data-i18n="colActions">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 6: BÁO CÁO -->
+    <section id="view-reports" class="hidden space-y-6">
+      <div>
+        <h2 data-i18n="tabReports" class="text-xl font-bold text-slate-900">Báo cáo</h2>
+        <p data-i18n="reportsDesc" class="text-xs text-slate-500">Tổng hợp chi phí bảo trì và tỷ lệ hoàn thành công việc</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p data-i18n="repTotalCost" class="text-sm text-slate-500 font-medium">Tổng chi phí bảo trì</p>
+          <p id="rep-total-cost" class="text-2xl font-bold text-emerald-600 mt-2">0 ₫</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p data-i18n="repCompletionRate" class="text-sm text-slate-500 font-medium">Tỷ lệ hoàn thành</p>
+          <p id="rep-rate" class="text-2xl font-bold text-blue-600 mt-2">0%</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p data-i18n="repOverdueCount" class="text-sm text-slate-500 font-medium">Thiết bị quá hạn / Sắp đến hạn</p>
+          <p id="rep-due" class="text-2xl font-bold text-rose-600 mt-2">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: LỊCH SỬ THAY ĐỔI -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 data-i18n="tabHistory" class="text-xl font-bold text-slate-900">Lịch sử thay đổi</h2>
+          <p data-i18n="historyDesc" class="text-xs text-slate-500">Nhật ký hoạt động hệ thống và lịch sử gửi Email nhắc việc</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100" id="historyList"></div>
+    </section>
+
+    <!-- TAB 8: TÀI KHOẢN & CÀI ĐẶT EMAIL -->
+    <section id="view-account" class="hidden space-y-6">
+      <div>
+        <h2 data-i18n="tabAccount" class="text-xl font-bold text-slate-900">Tài khoản & Cài đặt Email</h2>
+        <p data-i18n="accountDesc" class="text-xs text-slate-500">Cấu hình EmailJS để gửi email tự động hoặc sử dụng chế độ mặc định (mailto:)</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h3 data-i18n="emailConfigTitle" class="font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-envelope text-amber-500"></i> Cấu hình gửi Email (EmailJS)
+          </h3>
+          <p data-i18n="emailConfigHint" class="text-xs text-slate-500">Nếu để trống, hệ thống sẽ mở ứng dụng Email mặc định trên máy với nội dung soạn sẵn.</p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Service ID</label>
+            <input type="text" id="ejsService" placeholder="service_xxxxxxx" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Template ID</label>
+            <input type="text" id="ejsTemplate" placeholder="template_xxxxxxx" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Public Key</label>
+            <input type="text" id="ejsKey" placeholder="public_key_xxxxxxx" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <button onclick="saveEmailConfig()" data-i18n="btnSaveConfig" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">
+            Lưu cấu hình Email
+          </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h3 data-i18n="dataManageTitle" class="font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-database text-blue-500"></i> Quản lý dữ liệu hệ thống
+          </h3>
+          <p data-i18n="dataManageDesc" class="text-xs text-slate-500">Dữ liệu được lưu cục bộ trên trình duyệt (LocalStorage). Bạn có thể khôi phục dữ liệu mẫu bất cứ lúc nào.</p>
+          <button onclick="restoreSampleData()" data-i18n="btnRestoreSample" class="px-4 py-2 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-sm font-semibold rounded-lg">
+            Khôi phục dữ liệu mẫu
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Tạo / Sửa Công Việc -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="taskModalTitle" class="font-bold text-slate-800" data-i18n="btnCreateTask">Tạo công việc</h3>
+        <button onclick="closeModal('taskModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveTask(event)" class="p-6 space-y-4">
+        <input type="hidden" id="taskId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colEquipment">Thiết bị</label>
+          <select id="taskEqCode" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colType">Loại</label>
+            <select id="taskType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="periodic" data-i18n="typePeriodic">Bảo dưỡng định kỳ</option>
+              <option value="inspection" data-i18n="typeInspection">Kiểm tra</option>
+              <option value="repair" data-i18n="typeRepair">Sửa chữa</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colStatus">Trạng thái</label>
+            <select id="taskStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="pending" data-i18n="statusPending">Chờ thực hiện</option>
+              <option value="in_progress" data-i18n="statusInProgress">Đang xử lý</option>
+              <option value="done" data-i18n="statusDone">Hoàn thành</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colContent">Nội dung</label>
+          <input type="text" id="taskContent" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colDueDate">Ngày dự kiến</label>
+            <input type="date" id="taskDate" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colCost">Chi phí (VNĐ)</label>
+            <input type="number" id="taskCost" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colAssignee">Người phụ trách</label>
+          <select id="taskAssignee" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('taskModal')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg" data-i18n="btnCancel">Hủy</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-[#f59e0b] text-slate-900 rounded-lg" data-i18n="btnSave">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Thêm / Sửa Thiết Bị -->
+  <div id="equipmentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-800" data-i18n="btnAddEq">Thêm thiết bị</h3>
+        <button onclick="closeModal('equipmentModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveEquipment(event)" class="p-6 space-y-4">
+        <input type="hidden" id="eqEditId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colEqCode">Mã TB</label>
+            <input type="text" id="eqCode" required placeholder="MAY-001" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colEqName">Tên thiết bị</label>
+            <input type="text" id="eqName" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colModel">Quy cách / Model</label>
+            <input type="text" id="eqModel" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colArea">Khu vực / Bộ phận</label>
+            <input type="text" id="eqArea" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colLastDate">Bảo dưỡng gần nhất</label>
+            <input type="date" id="eqLastDate" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colCycleDays">Chu kỳ (ngày)</label>
+            <input type="number" id="eqCycle" min="1" value="30" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colAssignee">Người phụ trách</label>
+            <select id="eqAssignee" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colStatus">Trạng thái</label>
+            <select id="eqStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="active" data-i18n="eqActive">Đang hoạt động</option>
+              <option value="maintenance" data-i18n="eqMaintenance">Đang bảo trì</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('equipmentModal')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg" data-i18n="btnCancel">Hủy</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-[#f59e0b] text-slate-900 rounded-lg" data-i18n="btnSave">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Thêm / Sửa Nhân Viên -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-800" data-i18n="btnAddStaff">Thêm nhân viên</h3>
+        <button onclick="closeModal('staffModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveStaff(event)" class="p-6 space-y-4">
+        <input type="hidden" id="staffEditId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colStaffCode">Mã NV</label>
+            <input type="text" id="staffCode" required placeholder="NV-01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colStaffName">Họ tên</label>
+            <input type="text" id="staffName" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colArea">Bộ phận</label>
+          <input type="text" id="staffDept" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="colPhone">Số điện thoại</label>
+          <input type="text" id="staffPhone" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input type="email" id="staffEmail" required placeholder="nhanvien@congty.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('staffModal')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg" data-i18n="btnCancel">Hủy</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-[#f59e0b] text-slate-900 rounded-lg" data-i18n="btnSave">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Thông Báo -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    // ================== TỪ ĐIỂN ĐA NGÔN NGỮ (VI / EN / ZH) ==================
+    const i18n = {
+      vi: {
+        appTitle: "QUẢN LÝ BẢO TRÌ THIẾT BỊ",
+        roleAdmin: "Quản trị viên",
+        btnLogout: "Đăng xuất",
+        tabOverview: "Tổng quan",
+        tabLogs: "Nhật ký bảo trì",
+        tabSchedule: "Lịch bảo trì",
+        tabEquipment: "Quản lý thiết bị",
+        tabStaff: "Nhân viên",
+        tabReports: "Báo cáo",
+        tabHistory: "Lịch sử thay đổi",
+        tabAccount: "Tài khoản",
+        overviewTitle: "Tổng quan hệ thống",
+        overviewDesc: "Theo dõi tình trạng thiết bị và hoạt động bảo trì",
+        btnCreateTask: "Tạo công việc",
+        statTotalEq: "Tổng thiết bị",
+        statTotalEqSub: "Thiết bị đã khai báo",
+        statActiveEq: "Đang hoạt động",
+        statActiveEqSub: "Thiết bị hoạt động bình thường",
+        statPending: "Chờ thực hiện",
+        statPendingSub: "Công việc chưa hoàn thành",
+        statDone: "Đã hoàn thành",
+        statDoneSub: "Công việc đã xử lý",
+        upcomingTitle: "Lịch bảo trì sắp tới",
+        viewAll: "Xem tất cả →",
+        recentTitle: "Công việc mới cập nhật",
+        openLogs: "Mở nhật ký →",
+        colEquipment: "Thiết bị",
+        colContent: "Nội dung",
+        colDueDate: "Ngày dự kiến",
+        colStatus: "Trạng thái",
+        colNotify: "Nhắc việc",
+        colType: "Loại",
+        colAssignee: "Người phụ trách",
+        colCost: "Chi phí (VNĐ)",
+        colActions: "Thao tác",
+        colEqCode: "Mã TB",
+        colEqName: "Tên thiết bị",
+        colModel: "Quy cách / Model",
+        colArea: "Khu vực / Bộ phận",
+        colLastDate: "Bảo dưỡng gần nhất",
+        colCycleDays: "Chu kỳ (ngày)",
+        colNextDate: "Dự kiến tiếp theo",
+        colDaysLeft: "Còn lại",
+        colStaffCode: "Mã NV",
+        colStaffName: "Họ tên",
+        colPhone: "Số điện thoại",
+        logsDesc: "Quản lý chi tiết công việc bảo trì, sửa chữa và chi phí",
+        scheduleDesc: "Theo dõi chu kỳ bảo dưỡng định kỳ và gửi email nhắc việc khi gần đến hạn (≤ 7 ngày)",
+        eqDesc: "Danh sách thiết bị loại A định kỳ bảo dưỡng",
+        staffDesc: "Danh sách kỹ thuật viên & Email nhận thông báo nhắc việc",
+        reportsDesc: "Tổng hợp chi phí bảo trì và tỷ lệ hoàn thành công việc",
+        historyDesc: "Nhật ký hoạt động hệ thống và lịch sử gửi Email nhắc việc",
+        accountDesc: "Cấu hình EmailJS để gửi email tự động hoặc sử dụng chế độ mặc định (mailto:)",
+        btnImportCSV: "Nhập CSV",
+        btnExportCSV: "Xuất Excel (CSV)",
+        btnAddEq: "Thêm thiết bị",
+        btnAddStaff: "Thêm nhân viên",
+        btnSave: "Lưu",
+        btnCancel: "Hủy",
+        btnSendEmail: "Gửi Email",
+        searchPlaceholder: "Tìm kiếm...",
+        filterAllStatus: "Tất cả trạng thái",
+        statusPending: "Chờ thực hiện",
+        statusInProgress: "Đang xử lý",
+        statusDone: "Hoàn thành",
+        typePeriodic: "Bảo dưỡng định kỳ",
+        typeInspection: "Kiểm tra",
+        typeRepair: "Sửa chữa",
+        eqActive: "Đang hoạt động",
+        eqMaintenance: "Đang bảo trì",
+        repTotalCost: "Tổng chi phí bảo trì",
+        repCompletionRate: "Tỷ lệ hoàn thành",
+        repOverdueCount: "Thiết bị quá hạn / Sắp đến hạn",
+        emailConfigTitle: "Cấu hình gửi Email (EmailJS)",
+        emailConfigHint: "Nếu để trống, hệ thống sẽ mở ứng dụng Email mặc định trên máy với nội dung soạn sẵn.",
+        btnSaveConfig: "Lưu cấu hình Email",
+        dataManageTitle: "Quản lý dữ liệu hệ thống",
+        dataManageDesc: "Dữ liệu được lưu cục bộ trên trình duyệt (LocalStorage). Bạn có thể khôi phục dữ liệu mẫu bất cứ lúc nào.",
+        btnRestoreSample: "Khôi phục dữ liệu mẫu",
+        daysLeftText: "ngày",
+        overdueText: "Quá hạn"
+      },
+      en: {
+        appTitle: "EQUIPMENT MAINTENANCE MANAGEMENT",
+        roleAdmin: "Administrator",
+        btnLogout: "Logout",
+        tabOverview: "Overview",
+        tabLogs: "Maintenance Logs",
+        tabSchedule: "Schedule",
+        tabEquipment: "Equipment",
+        tabStaff: "Staff",
+        tabReports: "Reports",
+        tabHistory: "Change History",
+        tabAccount: "Account",
+        overviewTitle: "System Overview",
+        overviewDesc: "Monitor equipment status and maintenance activities",
+        btnCreateTask: "Create Task",
+        statTotalEq: "Total Equipment",
+        statTotalEqSub: "Registered equipment",
+        statActiveEq: "Active",
+        statActiveEqSub: "Operating normally",
+        statPending: "Pending",
+        statPendingSub: "Unfinished tasks",
+        statDone: "Completed",
+        statDoneSub: "Processed tasks",
+        upcomingTitle: "Upcoming Maintenance",
+        viewAll: "View all →",
+        recentTitle: "Recently Updated Tasks",
+        openLogs: "Open logs →",
+        colEquipment: "Equipment",
+        colContent: "Content",
+        colDueDate: "Due Date",
+        colStatus: "Status",
+        colNotify: "Notify",
+        colType: "Type",
+        colAssignee: "Assignee",
+        colCost: "Cost (VND)",
+        colActions: "Actions",
+        colEqCode: "Code",
+        colEqName: "Equipment Name",
+        colModel: "Model / Spec",
+        colArea: "Area / Dept",
+        colLastDate: "Last Maintenance",
+        colCycleDays: "Cycle (days)",
+        colNextDate: "Next Due Date",
+        colDaysLeft: "Remaining",
+        colStaffCode: "Staff ID",
+        colStaffName: "Full Name",
+        colPhone: "Phone",
+        logsDesc: "Detailed management of maintenance, repair tasks and costs",
+        scheduleDesc: "Track periodic maintenance cycles and send email reminders when due (≤ 7 days)",
+        eqDesc: "List of Class A periodic maintenance equipment",
+        staffDesc: "Technicians list & Emails for maintenance reminders",
+        reportsDesc: "Summary of maintenance costs and task completion rate",
+        historyDesc: "System activity log and email reminder history",
+        accountDesc: "Configure EmailJS for automatic emails or use default mailto: mode",
+        btnImportCSV: "Import CSV",
+        btnExportCSV: "Export Excel (CSV)",
+        btnAddEq: "Add Equipment",
+        btnAddStaff: "Add Staff",
+        btnSave: "Save",
+        btnCancel: "Cancel",
+        btnSendEmail: "Send Email",
+        searchPlaceholder: "Search...",
+        filterAllStatus: "All statuses",
+        statusPending: "Pending",
+        statusInProgress: "In Progress",
+        statusDone: "Completed",
+        typePeriodic: "Periodic",
+        typeInspection: "Inspection",
+        typeRepair: "Repair",
+        eqActive: "Active",
+        eqMaintenance: "Under Maintenance",
+        repTotalCost: "Total Maintenance Cost",
+        repCompletionRate: "Completion Rate",
+        repOverdueCount: "Overdue / Due Soon",
+        emailConfigTitle: "Email Configuration (EmailJS)",
+        emailConfigHint: "If left blank, the system will open your default Email app with a pre-filled reminder.",
+        btnSaveConfig: "Save Email Config",
+        dataManageTitle: "System Data Management",
+        dataManageDesc: "Data is stored locally in your browser (LocalStorage). You can restore sample data anytime.",
+        btnRestoreSample: "Restore Sample Data",
+        daysLeftText: "days",
+        overdueText: "Overdue"
+      },
+      zh: {
+        appTitle: "设备维护管理系统",
+        roleAdmin: "管理员",
+        btnLogout: "退出登录",
+        tabOverview: "总览",
+        tabLogs: "维护日志",
+        tabSchedule: "维护计划",
+        tabEquipment: "设备管理",
+        tabStaff: "员工管理",
+        tabReports: "统计报告",
+        tabHistory: "变更历史",
+        tabAccount: "账户设置",
+        overviewTitle: "系统总览",
+        overviewDesc: "实时监控设备状态与维护保养活动",
+        btnCreateTask: "创建任务",
+        statTotalEq: "设备总数",
+        statTotalEqSub: "已登记设备",
+        statActiveEq: "正常运行",
+        statActiveEqSub: "设备状态正常",
+        statPending: "待处理",
+        statPendingSub: "未完成任务",
+        statDone: "已完成",
+        statDoneSub: "已处理任务",
+        upcomingTitle: "即将到期的维护计划",
+        viewAll: "查看全部 →",
+        recentTitle: "最近更新的任务",
+        openLogs: "打开日志 →",
+        colEquipment: "设备",
+        colContent: "维护内容",
+        colDueDate: "计划日期",
+        colStatus: "状态",
+        colNotify: "邮件提醒",
+        colType: "类型",
+        colAssignee: "负责人",
+        colCost: "费用 (VND)",
+        colActions: "操作",
+        colEqCode: "设备编号",
+        colEqName: "设备名称",
+        colModel: "规格 / 型号",
+        colArea: "区域 / 部门",
+        colLastDate: "上次保养",
+        colCycleDays: "周期 (天)",
+        colNextDate: "下次计划",
+        colDaysLeft: "剩余天数",
+        colStaffCode: "工号",
+        colStaffName: "姓名",
+        colPhone: "电话",
+        logsDesc: "详细管理维护、维修任务及费用",
+        scheduleDesc: "跟踪定期保养周期，临近到期（≤ 7天）时发送邮件提醒",
+        eqDesc: "A类定期保养设备清单",
+        staffDesc: "技术员名单及接收提醒的邮箱",
+        reportsDesc: "维护费用与任务完成率汇总",
+        historyDesc: "系统操作日志与邮件提醒记录",
+        accountDesc: "配置 EmailJS 自动发送邮件或使用默认邮件客户端 (mailto:)",
+        btnImportCSV: "导入 CSV",
+        btnExportCSV: "导出 Excel (CSV)",
+        btnAddEq: "添加设备",
+        btnAddStaff: "添加员工",
+        btnSave: "保存",
+        btnCancel: "取消",
+        btnSendEmail: "发送邮件",
+        searchPlaceholder: "搜索...",
+        filterAllStatus: "所有状态",
+        statusPending: "待处理",
+        statusInProgress: "处理中",
+        statusDone: "已完成",
+        typePeriodic: "定期保养",
+        typeInspection: "点检",
+        typeRepair: "维修",
+        eqActive: "正常运行",
+        eqMaintenance: "维护中",
+        repTotalCost: "维护总费用",
+        repCompletionRate: "完成率",
+        repOverdueCount: "已逾期 / 即将到期",
+        emailConfigTitle: "邮件配置 (EmailJS)",
+        emailConfigHint: "如留空，系统将自动打开本地默认邮件客户端并填好提醒内容。",
+        btnSaveConfig: "保存邮件配置",
+        dataManageTitle: "系统数据管理",
+        dataManageDesc: "数据保存在浏览器本地 (LocalStorage)，您可以随时恢复示例数据。",
+        btnRestoreSample: "恢复示例数据",
+        daysLeftText: "天",
+        overdueText: "已逾期"
+      }
+    };
+
+    let currentLang = localStorage.getItem('emms_lang') || 'vi';
+
+    // ================== DỮ LIỆU MẪU ==================
+    const sampleStaff = [
+      { id: 'NV-01', name: 'Nguyễn Văn An', dept: 'Kỹ thuật Cơ khí', phone: '0901234567', email: 'an.nguyen@company.com' },
+      { id: 'NV-02', name: 'Trần Thị Bình', dept: 'Kỹ thuật Điện', phone: '0907654321', email: 'binh.tran@company.com' }
+    ];
+
+    const sampleEquipment = [
+      { id: 'MAY-001', name: 'Máy nén khí trục vít', model: 'Atlas Copco GA30', area: 'Xưởng A', lastDate: '2026-11-10', cycle: 30, assigneeId: 'NV-01', status: 'active' },
+      { id: 'MAY-002', name: 'Động cơ băng tải số 2', model: 'Siemens 15kW', area: 'Dây chuyền 2', lastDate: '2026-11-28', cycle: 60, assigneeId: 'NV-02', status: 'maintenance' },
+      { id: 'MAY-003', name: 'Máy bơm nước làm mát', model: 'Grundfos CR15', area: 'Trạm bơm', lastDate: '2026-11-15', cycle: 30, assigneeId: 'NV-01', status: 'active' }
+    ];
+
+    const sampleTasks = [
+      { id: 'T1', eqCode: 'MAY-001', type: 'periodic', content: 'Kiểm tra lọc gió, thay dầu máy nén', date: '2026-12-10', assigneeId: 'NV-01', cost: 1500000, status: 'pending' },
+      { id: 'T2', eqCode: 'MAY-003', type: 'inspection', content: 'Kiểm tra rò rỉ và áp suất đường ống', date: '2026-12-15', assigneeId: 'NV-01', cost: 400000, status: 'pending' },
+      { id: 'T3', eqCode: 'MAY-002', type: 'repair', content: 'Kiểm tra tiếng ồn bất thường ở ổ bi', date: '2026-11-28', assigneeId: 'NV-02', cost: 2200000, status: 'done' }
+    ];
+
+    let staffList = JSON.parse(localStorage.getItem('emms_staff')) || structuredClone(sampleStaff);
+    let equipmentList = JSON.parse(localStorage.getItem('emms_equipment')) || structuredClone(sampleEquipment);
+    let taskList = JSON.parse(localStorage.getItem('emms_tasks')) || structuredClone(sampleTasks);
+    let historyList = JSON.parse(localStorage.getItem('emms_history')) || [];
+    let emailConfig = JSON.parse(localStorage.getItem('emms_email_cfg')) || { serviceId: '', templateId: '', publicKey: '' };
+
+    function saveAll() {
+      localStorage.setItem('emms_staff', JSON.stringify(staffList));
+      localStorage.setItem('emms_equipment', JSON.stringify(equipmentList));
+      localStorage.setItem('emms_tasks', JSON.stringify(taskList));
+      localStorage.setItem('emms_history', JSON.stringify(historyList));
+    }
+
+    function addHistory(actionText) {
+      historyList.unshift({ time: new Date().toLocaleString(), action: actionText });
+      if (historyList.length > 50) historyList.pop();
+      saveAll();
+    }
+
+    // ================== ĐA NGÔN NGỮ ==================
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('emms_lang', lang);
+      ['vi', 'en', 'zh'].forEach(l => {
+        const btn = document.getElementById(`lang-${l}`);
+        btn.className = l === lang
+          ? 'px-2.5 py-1 text-xs font-semibold rounded-md bg-[#f59e0b] text-slate-900 transition'
+          : 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition';
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+      });
+      renderAll();
+    }
+
+    function t(key) {
+      return i18n[currentLang][key] || key;
+    }
+
+    // ================== ĐIỀU HƯỚNG TAB ==================
+    function switchTab(tabId) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      renderAll();
+    }
+
+    // ================== TIỆN ÍCH NGÀY & TRẠNG THÁI ==================
+    function addDays(dateStr, days) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + (Number(days) || 0));
+      return d.toISOString().split('T')[0];
+    }
+
+    function getDaysDiff(dateStr) {
+      if (!dateStr) return 999;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getStaffName(id) {
+      const s = staffList.find(x => x.id === id);
+      return s ? s.name : '-';
+    }
+
+    function getStaffEmail(id) {
+      const s = staffList.find(x => x.id === id);
+      return s ? s.email : '';
+    }
+
+    function getEqName(code) {
+      const e = equipmentList.find(x => x.id === code);
+      return e ? e.name : code;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'done') return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${t('statusDone')}</span>`;
+      if (status === 'in_progress') return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">${t('statusInProgress')}</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">${t('statusPending')}</span>`;
+    }
+
+    // ================== RENDER TỔNG HỢP ==================
+    function renderAll() {
+      renderOverview();
+      renderLogs();
+      renderSchedule();
+      renderEquipment();
+      renderStaff();
+      renderReports();
+      renderHistory();
+    }
+
+    function renderOverview() {
+      document.getElementById('ov-total-eq').textContent = equipmentList.length;
+      document.getElementById('ov-active-eq').textContent = equipmentList.filter(e => e.status === 'active').length;
+      document.getElementById('ov-pending-tasks').textContent = taskList.filter(x => x.status !== 'done').length;
+      document.getElementById('ov-done-tasks').textContent = taskList.filter(x => x.status === 'done').length;
+
+      const upcomingBody = document.getElementById('ov-upcoming-body');
+      upcomingBody.innerHTML = '';
+      taskList.filter(x => x.status !== 'done').slice(0, 5).forEach(task => {
+        upcomingBody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-900">${task.eqCode}</div>
+              <div class="text-xs text-slate-500">${getEqName(task.eqCode)}</div>
+            </td>
+            <td class="px-4 py-3 text-slate-700">${task.content}</td>
+            <td class="px-4 py-3 text-slate-600">${task.date}</td>
+            <td class="px-4 py-3">${getStatusBadge(task.status)}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="sendReminderEmail('${task.eqCode}', '${task.date}', '${task.assigneeId}', '${task.content}')" class="px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg border border-blue-200">
+                <i class="fa-solid fa-envelope mr-1"></i>${t('btnSendEmail')}
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      const recentList = document.getElementById('ov-recent-list');
+      recentList.innerHTML = '';
+      taskList.slice(0, 5).forEach(task => {
+        const typeLabel = task.type === 'periodic' ? t('typePeriodic') : task.type === 'repair' ? t('typeRepair') : t('typeInspection');
+        recentList.innerHTML += `
+          <div class="p-3 hover:bg-slate-50 rounded-lg flex items-start gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="font-semibold text-sm text-slate-900">${typeLabel} – ${getEqName(task.eqCode)}</p>
+              <p class="text-xs text-slate-600 mt-0.5">${task.content}</p>
+              <p class="text-xs text-slate-400 mt-1">${task.date} · ${getStaffName(task.assigneeId)} · ${task.status === 'done' ? t('statusDone') : t('statusPending')}</p>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function renderLogs() {
+      const q = (document.getElementById('logSearch').value || '').toLowerCase();
+      const st = document.getElementById('logStatusFilter').value;
+      const tbody = document.getElementById('logsTableBody');
+      tbody.innerHTML = '';
+
+      taskList.filter(x => {
+        const matchQ = [x.eqCode, getEqName(x.eqCode), x.content, getStaffName(x.assigneeId)].join(' ').toLowerCase().includes(q);
+        const matchSt = st === 'ALL' || x.status === st;
+        return matchQ && matchSt;
+      }).forEach((task, idx) => {
+        const typeLabel = task.type === 'periodic' ? t('typePeriodic') : task.type === 'repair' ? t('typeRepair') : t('typeInspection');
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-3"><span class="font-semibold">${task.eqCode}</span> - ${getEqName(task.eqCode)}</td>
+            <td class="px-4 py-3 text-slate-600">${typeLabel}</td>
+            <td class="px-4 py-3 text-slate-800">${task.content}</td>
+            <td class="px-4 py-3 text-slate-600">${task.date}</td>
+            <td class="px-4 py-3 text-slate-700">${getStaffName(task.assigneeId)}</td>
+            <td class="px-4 py-3 text-right font-medium">${Number(task.cost || 0).toLocaleString('vi-VN')} ₫</td>
+            <td class="px-4 py-3 text-center">${getStatusBadge(task.status)}</td>
+            <td class="px-4 py-3 text-center space-x-1">
+              <button onclick="openTaskModal('${task.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded"><i class="fa-solid fa-pen"></i></button>
+              <button onclick="deleteTask('${task.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderSchedule() {
+      const tbody = document.getElementById('scheduleTableBody');
+      tbody.innerHTML = '';
+      equipmentList.forEach(eq => {
+        const nextDate = addDays(eq.lastDate, eq.cycle);
+        const diff = getDaysDiff(nextDate);
+        let badge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${diff} ${t('daysLeftText')}</span>`;
+        if (diff < 0) badge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">${t('overdueText')} (${Math.abs(diff)} ${t('daysLeftText')})</span>`;
+        else if (diff <= 7) badge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">${diff} ${t('daysLeftText')}</span>`;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">${eq.id}</td>
+            <td class="px-4 py-3">${eq.name}</td>
+            <td class="px-4 py-3 text-slate-600">${eq.lastDate}</td>
+            <td class="px-4 py-3 text-center">${eq.cycle}</td>
+            <td class="px-4 py-3 font-medium">${nextDate}</td>
+            <td class="px-4 py-3 text-center">${badge}</td>
+            <td class="px-4 py-3">${getStaffName(eq.assigneeId)}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="sendReminderEmail('${eq.id}', '${nextDate}', '${eq.assigneeId}', '${t('typePeriodic')}')" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-paper-plane"></i> ${t('btnSendEmail')}
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderEquipment() {
+      const tbody = document.getElementById('equipmentTableBody');
+      tbody.innerHTML = '';
+      equipmentList.forEach(eq => {
+        const stBadge = eq.status === 'active'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${t('eqActive')}</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">${t('eqMaintenance')}</span>`;
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">${eq.id}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">${eq.name}</td>
+            <td class="px-4 py-3 text-slate-600">${eq.model || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${eq.area || '-'}</td>
+            <td class="px-4 py-3 text-center">${eq.cycle}</td>
+            <td class="px-4 py-3">${getStaffName(eq.assigneeId)}</td>
+            <td class="px-4 py-3 text-center">${stBadge}</td>
+            <td class="px-4 py-3 text-center space-x-1">
+              <button onclick="openEquipmentModal('${eq.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded"><i class="fa-solid fa-pen"></i></button>
+              <button onclick="deleteEquipment('${eq.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderStaff() {
+      const tbody = document.getElementById('staffTableBody');
+      tbody.innerHTML = '';
+      staffList.forEach(st => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">${st.id}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">${st.name}</td>
+            <td class="px-4 py-3 text-slate-600">${st.dept || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${st.phone || '-'}</td>
+            <td class="px-4 py-3 text-blue-600">${st.email}</td>
+            <td class="px-4 py-3 text-center space-x-1">
+              <button onclick="openStaffModal('${st.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded"><i class="fa-solid fa-pen"></i></button>
+              <button onclick="deleteStaff('${st.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderReports() {
+      const totalCost = taskList.reduce((sum, x) => sum + (Number(x.cost) || 0), 0);
+      const doneCount = taskList.filter(x => x.status === 'done').length;
+      const rate = taskList.length ? Math.round((doneCount / taskList.length) * 100) : 0;
+      const dueCount = equipmentList.filter(eq => getDaysDiff(addDays(eq.lastDate, eq.cycle)) <= 7).length;
+
+      document.getElementById('rep-total-cost').textContent = totalCost.toLocaleString('vi-VN') + ' ₫';
+      document.getElementById('rep-rate').textContent = rate + '%';
+      document.getElementById('rep-due').textContent = dueCount;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = historyList.length ? '' : '<p class="p-6 text-center text-sm text-slate-400">---</p>';
+      historyList.forEach(h => {
+        list.innerHTML += `
+          <div class="px-4 py-3 flex items-center justify-between text-sm">
+            <span class="text-slate-800">${h.action}</span>
+            <span class="text-xs text-slate-400">${h.time}</span>
+          </div>
+        `;
+      });
+    }
+
+    // ================== GỬI EMAIL NHẮC VIỆC ==================
+    function sendReminderEmail(eqCode, dueDate, assigneeId, content) {
+      const email = getStaffEmail(assigneeId);
+      const staffName = getStaffName(assigneeId);
+      const eqName = getEqName(eqCode);
+
+      if (!email) {
+        showToast('Nhân viên chưa có địa chỉ Email!');
+        return;
+      }
+
+      const subject = currentLang === 'zh'
+        ? `[维护提醒] 设备 ${eqCode} (${eqName}) 即将到期`
+        : currentLang === 'en'
+        ? `[Maintenance Reminder] Equipment ${eqCode} (${eqName}) due on ${dueDate}`
+        : `[Nhắc việc bảo trì] Thiết bị ${eqCode} (${eqName}) sắp đến hạn ${dueDate}`;
+
+      const body = currentLang === 'zh'
+        ? `您好 ${staffName}，\n\n设备 ${eqCode} - ${eqName} 计划于 ${dueDate} 进行维护。\n内容：${content}\n请提前做好准备。`
+        : currentLang === 'en'
+        ? `Hello ${staffName},\n\nEquipment ${eqCode} - ${eqName} is scheduled for maintenance on ${dueDate}.\nTask: ${content}\nPlease prepare accordingly.`
+        : `Chào ${staffName},\n\nThiết bị ${eqCode} - ${eqName} có lịch bảo trì dự kiến vào ngày ${dueDate}.\nNội dung: ${content}\nVui lòng chuẩn bị vật tư và thực hiện đúng hạn.`;
+
+      if (emailConfig.serviceId && emailConfig.templateId && emailConfig.publicKey && window.emailjs) {
+        emailjs.init(emailConfig.publicKey);
+        emailjs.send(emailConfig.serviceId, emailConfig.templateId, {
+          to_email: email,
+          to_name: staffName,
+          subject: subject,
+          message: body
+        }).then(() => {
+          addHistory(`EmailJS -> ${email} (${eqCode})`);
+          showToast(`Đã gửi Email tự động tới ${email}!`);
+        }).catch(() => {
+          window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        });
+      } else {
+        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        addHistory(`Mailto -> ${email} (${eqCode})`);
+        showToast(`Đã mở trình gửi Email tới ${email}`);
+      }
+    }
+
+    function saveEmailConfig() {
+      emailConfig = {
+        serviceId: document.getElementById('ejsService').value.trim(),
+        templateId: document.getElementById('ejsTemplate').value.trim(),
+        publicKey: document.getElementById('ejsKey').value.trim()
+      };
+      localStorage.setItem('emms_email_cfg', JSON.stringify(emailConfig));
+      showToast('Đã lưu cấu hình EmailJS!');
+    }
+
+    // ================== MODAL & CRUD ==================
+    function populateSelects() {
+      const eqOpts = equipmentList.map(e => `<option value="${e.id}">${e.id} - ${e.name}</option>`).join('');
+      const stOpts = staffList.map(s => `<option value="${s.id}">${s.name} (${s.email})</option>`).join('');
+      document.getElementById('taskEqCode').innerHTML = eqOpts;
+      document.getElementById('taskAssignee').innerHTML = stOpts;
+      document.getElementById('eqAssignee').innerHTML = stOpts;
+    }
+
+    function openTaskModal(id = null) {
+      populateSelects();
+      document.getElementById('taskId').value = id || '';
+      if (id) {
+        const tItem = taskList.find(x => x.id === id);
+        if (tItem) {
+          document.getElementById('taskEqCode').value = tItem.eqCode;
+          document.getElementById('taskType').value = tItem.type;
+          document.getElementById('taskStatus').value = tItem.status;
+          document.getElementById('taskContent').value = tItem.content;
+          document.getElementById('taskDate').value = tItem.date;
+          document.getElementById('taskCost').value = tItem.cost;
+          document.getElementById('taskAssignee').value = tItem.assigneeId;
+        }
+      } else {
+        document.getElementById('taskContent').value = '';
+        document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('taskCost').value = 0;
+      }
+      document.getElementById('taskModal').classList.remove('hidden');
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('taskId').value;
+      const item = {
+        id: id || 'T' + Date.now(),
+        eqCode: document.getElementById('taskEqCode').value,
+        type: document.getElementById('taskType').value,
+        status: document.getElementById('taskStatus').value,
+        content: document.getElementById('taskContent').value.trim(),
+        date: document.getElementById('taskDate').value,
+        cost: Number(document.getElementById('taskCost').value) || 0,
+        assigneeId: document.getElementById('taskAssignee').value
+      };
+      if (id) {
+        const idx = taskList.findIndex(x => x.id === id);
+        if (idx !== -1) taskList[idx] = item;
+        addHistory(`Cập nhật công việc: ${item.eqCode}`);
+      } else {
+        taskList.unshift(item);
+        addHistory(`Tạo công việc mới: ${item.eqCode}`);
+      }
+      saveAll();
+      closeModal('taskModal');
+      renderAll();
+      showToast('Đã lưu công việc!');
+    }
+
+    function deleteTask(id) {
+      taskList = taskList.filter(x => x.id !== id);
+      addHistory(`Xóa công việc ${id}`);
+      saveAll();
+      renderAll();
+      showToast('Đã xóa công việc!');
+    }
+
+    function openEquipmentModal(id = null) {
+      populateSelects();
+      document.getElementById('eqEditId').value = id || '';
+      if (id) {
+        const eq = equipmentList.find(x => x.id === id);
+        if (eq) {
+          document.getElementById('eqCode').value = eq.id;
+          document.getElementById('eqName').value = eq.name;
+          document.getElementById('eqModel').value = eq.model;
+          document.getElementById('eqArea').value = eq.area;
+          document.getElementById('eqLastDate').value = eq.lastDate;
+          document.getElementById('eqCycle').value = eq.cycle;
+          document.getElementById('eqAssignee').value = eq.assigneeId;
+          document.getElementById('eqStatus').value = eq.status;
+        }
+      } else {
+        document.getElementById('eqCode').value = '';
+        document.getElementById('eqName').value = '';
+        document.getElementById('eqModel').value = '';
+        document.getElementById('eqArea').value = '';
+        document.getElementById('eqLastDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('eqCycle').value = 30;
+      }
+      document.getElementById('equipmentModal').classList.remove('hidden');
+    }
+
+    function saveEquipment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('eqEditId').value;
+      const item = {
+        id: document.getElementById('eqCode').value.trim(),
+        name: document.getElementById('eqName').value.trim(),
+        model: document.getElementById('eqModel').value.trim(),
+        area: document.getElementById('eqArea').value.trim(),
+        lastDate: document.getElementById('eqLastDate').value,
+        cycle: Number(document.getElementById('eqCycle').value) || 30,
+        assigneeId: document.getElementById('eqAssignee').value,
+        status: document.getElementById('eqStatus').value
+      };
+      if (editId) {
+        const idx = equipmentList.findIndex(x => x.id === editId);
+        if (idx !== -1) equipmentList[idx] = item;
+        addHistory(`Cập nhật thiết bị: ${item.id}`);
+      } else {
+        equipmentList.push(item);
+        addHistory(`Thêm thiết bị: ${item.id}`);
+      }
+      saveAll();
+      closeModal('equipmentModal');
+      renderAll();
+      showToast('Đã lưu thiết bị!');
+    }
+
+    function deleteEquipment(id) {
+      equipmentList = equipmentList.filter(x => x.id !== id);
+      addHistory(`Xóa thiết bị: ${id}`);
+      saveAll();
+      renderAll();
+      showToast('Đã xóa thiết bị!');
+    }
+
+    function openStaffModal(id = null) {
+      document.getElementById('staffEditId').value = id || '';
+      if (id) {
+        const st = staffList.find(x => x.id === id);
+        if (st) {
+          document.getElementById('staffCode').value = st.id;
+          document.getElementById('staffName').value = st.name;
+          document.getElementById('staffDept').value = st.dept;
+          document.getElementById('staffPhone').value = st.phone;
+          document.getElementById('staffEmail').value = st.email;
+        }
+      } else {
+        document.getElementById('staffCode').value = '';
+        document.getElementById('staffName').value = '';
+        document.getElementById('staffDept').value = '';
+        document.getElementById('staffPhone').value = '';
+        document.getElementById('staffEmail').value = '';
+      }
+      document.getElementById('staffModal').classList.remove('hidden');
+    }
+
+    function saveStaff(e) {
+      e.preventDefault();
+      const editId = document.getElementById('staffEditId').value;
+      const item = {
+        id: document.getElementById('staffCode').value.trim(),
+        name: document.getElementById('staffName').value.trim(),
+        dept: document.getElementById('staffDept').value.trim(),
+        phone: document.getElementById('staffPhone').value.trim(),
+        email: document.getElementById('staffEmail').value.trim()
+      };
+      if (editId) {
+        const idx = staffList.findIndex(x => x.id === editId);
+        if (idx !== -1) staffList[idx] = item;
+      } else {
+        staffList.push(item);
+      }
+      addHistory(`Lưu nhân viên: ${item.name}`);
+      saveAll();
+      closeModal('staffModal');
+      renderAll();
+      showToast('Đã lưu thông tin nhân viên!');
+    }
+
+    function deleteStaff(id) {
+      staffList = staffList.filter(x => x.id !== id);
+      saveAll();
+      renderAll();
+      showToast('Đã xóa nhân viên!');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ================== XUẤT / NHẬP CSV ==================
+    function downloadCSV(filename, headers, rows) {
+      const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportTasksCSV() {
+      const headers = ['Mã TB', 'Tên thiết bị', 'Loại', 'Nội dung', 'Ngày dự kiến', 'Người phụ trách', 'Chi phí', 'Trạng thái'];
+      const rows = taskList.map(x => [x.eqCode, getEqName(x.eqCode), x.type, x.content, x.date, getStaffName(x.assigneeId), x.cost, x.status]);
+      downloadCSV('Nhat_Ky_Bao_Tri.csv', headers, rows);
+    }
+
+    function exportEquipmentCSV() {
+      const headers = ['Mã TB', 'Tên thiết bị', 'Model', 'Khu vực', 'Bảo dưỡng gần nhất', 'Chu kỳ (ngày)', 'Người phụ trách', 'Trạng thái'];
+      const rows = equipmentList.map(e => [e.id, e.name, e.model, e.area, e.lastDate, e.cycle, getStaffName(e.assigneeId), e.status]);
+      downloadCSV('Danh_Sach_Thiet_Bi_Loai_A.csv', headers, rows);
+    }
+
+    function importTasksCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 4) {
+            taskList.unshift({
+              id: 'T' + Date.now() + i,
+              eqCode: cols[0] || 'MAY-001',
+              type: 'periodic',
+              content: cols[3] || '',
+              date: cols[4] || new Date().toISOString().split('T')[0],
+              assigneeId: staffList[0]?.id || 'NV-01',
+              cost: Number(cols[6]) || 0,
+              status: cols[7] === 'done' ? 'done' : 'pending'
+            });
+          }
+        }
+        saveAll();
+        renderAll();
+        showToast('Đã nhập dữ liệu CSV!');
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function restoreSampleData() {
+      staffList = structuredClone(sampleStaff);
+      equipmentList = structuredClone(sampleEquipment);
+      taskList = structuredClone(sampleTasks);
+      historyList = [];
+      saveAll();
+      renderAll();
+      showToast('Đã khôi phục dữ liệu mẫu!');
+    }
+
+    function handleLogout() {
+      showToast(currentLang === 'zh' ? '已退出登录' : currentLang === 'en' ? 'Logged out' : 'Đã đăng xuất khỏi phiên làm việc');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    window.onload = function () {
+      document.getElementById('ejsService').value = emailConfig.serviceId || '';
+      document.getElementById('ejsTemplate').value = emailConfig.templateId || '';
+      document.getElementById('ejsKey').value = emailConfig.publicKey || '';
+      setLanguage(currentLang);
+    };
+  </script>
+</body>
+</html>
