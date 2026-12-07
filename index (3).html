@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Bảo Trì Thiết Bị (Realtime)</title>
+  <style>
+    :root {
+      --header-bg: #1e293b;
+      --accent: #eab308;
+      --accent-hover: #ca8a04;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .topbar {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .sync-pill.live .sync-dot { background: #22c55e; }
+    .sync-pill.local .sync-dot { background: #eab308; }
+    .sync-pill.err .sync-dot { background: #ef4444; }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .lang-select {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: #334155;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-ghost:hover { background: #475569; }
+
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      color: var(--warning);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .page-title { margin: 0 0 4px 0; font-size: 22px; font-weight: 700; }
+    .page-sub { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #0f172a; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: var(--danger-bg); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .kpi-val { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+    .kpi-desc { font-size: 12px; color: var(--muted); }
+
+    .dash-split {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      .dash-split { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .panel-link { font-size: 12px; color: var(--warning); cursor: pointer; font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: var(--header-bg);
+      color: #fff;
+      text-align: left;
+      padding: 11px 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td[contenteditable="true"]:focus {
+      outline: 2px solid #2563eb;
+      background: #eff6ff;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); }
+    .badge-late { background: var(--danger-bg); color: var(--danger); }
+
+    .feed-item {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .feed-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .feed-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+    .feed-sub { font-size: 12px; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--surface);
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 580px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 14px 0; font-size: 18px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .form-group input, .form-group textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .modal-actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .hidden { display: none !important; }
+    input[type="file"] { display: none; }
+    .notice-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>⚙️</span>
+      <span data-i18n="appTitle">QUẢN LÝ BẢO TRÌ THIẾT BỊ</span>
+    </div>
+    <div class="topbar-right">
+      <div id="syncPill" class="sync-pill local">
+        <span class="sync-dot"></span>
+        <span id="syncText">Chế độ máy cục bộ</span>
+      </div>
+      <button class="btn-ghost" onclick="openCloudModal()" data-i18n="syncConfigBtn">☁️ Cấu hình đồng bộ</button>
+      <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
+        <option value="vi">🇻🇳 Tiếng Việt</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="zh">🇨🇳 中文</option>
+      </select>
+      <span id="actorBadge">👤 <span id="actorNameDisplay">Admin</span></span>
+      <button class="btn-ghost" onclick="resetDemo()" data-i18n="resetBtn">Khôi phục mẫu</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" id="navTabs"></nav>
+
+  <main class="main">
+    <div id="localBanner" class="notice-box" data-i18n="localNotice">
+      💡 Hiện đang lưu cục bộ trên từng thiết bị. Nhấn <strong>☁️ Cấu hình đồng bộ</strong> và dán cấu hình Firebase Realtime Database để mọi người trên máy tính & điện thoại cập nhật trực tiếp theo thời gian thực khi có bất kỳ ai thay đổi.
+    </div>
+
+    <!-- TỔNG QUAN -->
+    <section id="tab-overview" class="tab-section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" data-i18n="overviewTitle">Tổng quan hệ thống</h1>
+          <p class="page-sub" data-i18n="overviewSub">Theo dõi tình trạng thiết bị và hoạt động bảo trì theo thời gian thực</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="sendBulkEmail()" data-i18n="sendAllEmailBtn">✉️ Gửi Email nhắc việc sắp đến hạn</button>
+          <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiTotal">Tổng thiết bị</div>
+          <div class="kpi-val" id="kpi-total">0</div>
+          <div class="kpi-desc" data-i18n="kpiTotalDesc">Thiết bị đã khai báo</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiActive">Đang hoạt động</div>
+          <div class="kpi-val" style="color:var(--success)" id="kpi-ok">0</div>
+          <div class="kpi-desc" data-i18n="kpiActiveDesc">Thiết bị hoạt động bình thường</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiSoon">Sắp đến hạn / Quá hạn</div>
+          <div class="kpi-val" style="color:var(--warning)" id="kpi-due">0</div>
+          <div class="kpi-desc" data-i18n="kpiSoonDesc">Cần chuẩn bị bảo trì</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kpiDone">Đã hoàn thành</div>
+          <div class="kpi-val" style="color:var(--info)" id="kpi-done">0</div>
+          <div class="kpi-desc" data-i18n="kpiDoneDesc">Công việc đã xử lý</div>
+        </div>
+      </div>
+
+      <div class="dash-split">
+        <div class="panel">
+          <div class="panel-head">
+            <span data-i18n="upcomingTitle">Lịch bảo trì sắp tới</span>
+            <span class="panel-link" onclick="switchTab('schedule')" data-i18n="viewAll">Xem tất cả →</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colEquip">Thiết bị</th>
+                  <th data-i18n="colContent">Nội dung</th>
+                  <th data-i18n="colNextDate">Ngày dự kiến</th>
+                  <th data-i18n="colStatus">Trạng thái</th>
+                  <th data-i18n="colNotify">Nhắc việc</th>
+                </tr>
+              </thead>
+              <tbody id="overviewUpcoming"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span data-i18n="recentTitle">Hoạt động cập nhật gần đây</span>
+            <span class="panel-link" onclick="switchTab('history')" data-i18n="openHistory">Xem lịch sử →</span>
+          </div>
+          <div id="overviewFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BẢNG EXCEL CHÍNH -->
+    <section id="tab-excel" class="tab-section hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" id="excelSectionTitle">Quản lý bảo trì</h1>
+          <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì cho mọi thiết bị đang mở</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
+          <button class="btn" onclick="exportCSV()" data-i18n="exportBtn">⬇ Xuất Excel (CSV)</button>
+          <label class="btn" style="margin:0;">
+            <span data-i18n="importBtn">⬆ Nhập CSV</span>
+            <input type="file" accept=".csv" onchange="importCSV(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Tìm mã TB, tên thiết bị, nhân viên..." oninput="renderExcelTable()" />
+        <select id="statusFilter" onchange="renderExcelTable()">
+          <option value="all" data-i18n="filterAll">Tất cả trạng thái</option>
+          <option value="ok" data-i18n="filterOk">Bình thường</option>
+          <option value="soon" data-i18n="filterSoon">Sắp đến hạn (≤ 7 ngày)</option>
+          <option value="late" data-i18n="filterLate">Quá hạn</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th data-i18n="colCode">Mã TB</th>
+                <th data-i18n="colEquipName">Tên thiết bị</th>
+                <th data-i18n="colArea">Khu vực</th>
+                <th data-i18n="colContent">Nội dung bảo trì</th>
+                <th data-i18n="colLastDate">Ngày gần nhất</th>
+                <th data-i18n="colCycle">Chu kỳ (ngày)</th>
+                <th data-i18n="colNextDate">Ngày dự kiến</th>
+                <th data-i18n="colStatus">Trạng thái</th>
+                <th data-i18n="colOwner">Nhân viên</th>
+                <th>Email</th>
+                <th data-i18n="colAction">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="excelBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NHÂN VIÊN -->
+    <section id="tab-staff" class="tab-section hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" data-i18n="staffTitle">Danh sách nhân viên phụ trách</h1>
+          <p class="page-sub" data-i18n="staffSub">Thông tin liên hệ nhận email nhắc việc bảo trì định kỳ</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colOwner">Nhân viên</th>
+                <th>Email</th>
+                <th data-i18n="colAssignedCount">Số thiết bị phụ trách</th>
+                <th data-i18n="colAction">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="staffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- LỊCH SỬ THAY ĐỔI -->
+    <section id="tab-history" class="tab-section hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" data-i18n="historyTitle">Lịch sử thay đổi thời gian thực</h1>
+          <p class="page-sub" data-i18n="historySub">Ghi nhận các thao tác thêm, sửa, xóa và cập nhật trạng thái</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- BÁO CÁO / TÀI KHOẢN -->
+    <section id="tab-simple" class="tab-section hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" id="simpleTitle">Báo cáo</h1>
+          <p class="page-sub" id="simpleSub">Tổng hợp dữ liệu hệ thống</p>
+        </div>
+      </div>
+      <div class="panel" style="padding:20px;" id="simpleContent"></div>
+    </section>
+  </main>
+
+  <!-- MODAL THÊM CÔNG VIỆC -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <h3 data-i18n="modalTitle">Thêm thiết bị / Công việc bảo trì</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label data-i18n="colCode">Mã TB</label>
+          <input type="text" id="mCode" placeholder="MAY-004" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="colEquipName">Tên thiết bị</label>
+          <input type="text" id="mName" placeholder="Máy ép thủy lực" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="colArea">Khu vực</label>
+          <input type="text" id="mArea" placeholder="Xưởng A" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="colCycle">Chu kỳ (ngày)</label>
+          <input type="number" id="mCycle" value="30" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="colLastDate">Ngày gần nhất</label>
+          <input type="date" id="mLastDate" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="colOwner">Nhân viên</label>
+          <input type="text" id="mOwner" placeholder="Nguyễn Văn An" />
+        </div>
+        <div class="form-group full">
+          <label>Email</label>
+          <input type="email" id="mEmail" placeholder="an.nguyen@company.com" />
+        </div>
+        <div class="form-group full">
+          <label data-i18n="colContent">Nội dung bảo trì</label>
+          <input type="text" id="mContent" placeholder="Kiểm tra lọc gió, thay dầu..." />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeTaskModal()" data-i18n="cancelBtn">Hủy</button>
+        <button class="btn btn-accent" onclick="saveTaskModal()" data-i18n="saveBtn">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CẤU HÌNH ĐỒNG BỘ REALTIME -->
+  <div class="modal-backdrop" id="cloudModal">
+    <div class="modal">
+      <h3>☁️ Cấu hình đồng bộ liên tục (Firebase Realtime Database)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        Tạo project miễn phí tại <strong>console.firebase.google.com</strong> → bật <strong>Realtime Database</strong> (Test mode) → dán Database URL và tên người đang thao tác bên dưới. Mọi thiết bị dùng chung URL này sẽ tự cập nhật tức thì khi có 1 người thay đổi.
+      </p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Tên người đang thao tác (hiển thị trên thiết bị khác)</label>
+          <input type="text" id="cfgActor" placeholder="Ví dụ: Kỹ thuật A / Điện thoại B" />
+        </div>
+        <div class="form-group full">
+          <label>Firebase Realtime Database URL</label>
+          <input type="text" id="cfgDbUrl" placeholder="https://ten-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+        </div>
+        <div class="form-group full">
+          <label>Đường dẫn nhánh dữ liệu (Room / Phòng chung)</label>
+          <input type="text" id="cfgRoom" placeholder="maintenance_board_v1" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="disableCloudSync()">Ngắt đồng bộ (chỉ lưu máy)</button>
+        <button class="btn" onclick="closeCloudModal()">Đóng</button>
+        <button class="btn btn-primary" onclick="saveCloudConfig()">Lưu & Kết nối Realtime</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      vi: {
+        appTitle: "QUẢN LÝ BẢO TRÌ THIẾT BỊ",
+        syncConfigBtn: "☁️ Cấu hình đồng bộ",
+        resetBtn: "Khôi phục mẫu",
+        localNotice: "💡 Hiện đang lưu cục bộ trên từng thiết bị. Nhấn <strong>☁️ Cấu hình đồng bộ</strong> và dán Firebase Realtime Database URL để mọi người trên máy tính & điện thoại tự động cập nhật liên tục khi có 1 người thay đổi.",
+        tabs: [
+          { id: "overview", label: "Tổng quan" },
+          { id: "logs", label: "Nhật ký bảo trì" },
+          { id: "schedule", label: "Lịch bảo trì" },
+          { id: "equipment", label: "Quản lý thiết bị" },
+          { id: "staff", label: "Nhân viên" },
+          { id: "reports", label: "Báo cáo" },
+          { id: "history", label: "Lịch sử thay đổi" },
+          { id: "account", label: "Tài khoản" }
+        ],
+        overviewTitle: "Tổng quan hệ thống",
+        overviewSub: "Theo dõi tình trạng thiết bị và hoạt động bảo trì theo thời gian thực",
+        sendAllEmailBtn: "✉️ Gửi Email nhắc việc sắp đến hạn",
+        addTaskBtn: "+ Tạo công việc",
+        kpiTotal: "Tổng thiết bị",
+        kpiTotalDesc: "Thiết bị đã khai báo",
+        kpiActive: "Đang hoạt động",
+        kpiActiveDesc: "Thiết bị hoạt động bình thường",
+        kpiSoon: "Sắp đến hạn / Quá hạn",
+        kpiSoonDesc: "Cần chuẩn bị bảo trì",
+        kpiDone: "Đã hoàn thành",
+        kpiDoneDesc: "Công việc đã xử lý",
+        upcomingTitle: "Lịch bảo trì sắp tới",
+        viewAll: "Xem tất cả →",
+        recentTitle: "Hoạt động cập nhật gần đây",
+        openHistory: "Xem lịch sử →",
+        colEquip: "Thiết bị",
+        colCode: "Mã TB",
+        colEquipName: "Tên thiết bị",
+        colArea: "Khu vực",
+        colContent: "Nội dung",
+        colLastDate: "Ngày gần nhất",
+        colCycle: "Chu kỳ (ngày)",
+        colNextDate: "Ngày dự kiến",
+        colStatus: "Trạng thái",
+        colOwner: "Nhân viên",
+        colNotify: "Nhắc việc",
+        colAction: "Thao tác",
+        colAssignedCount: "Số thiết bị phụ trách",
+        excelSub: "Sửa ô trực tiếp, tự động đồng bộ tức thì cho mọi thiết bị đang mở",
+        exportBtn: "⬇ Xuất Excel (CSV)",
+        importBtn: "⬆ Nhập CSV",
+        filterAll: "Tất cả trạng thái",
+        filterOk: "Bình thường",
+        filterSoon: "Sắp đến hạn (≤ 7 ngày)",
+        filterLate: "Quá hạn",
+        staffTitle: "Danh sách nhân viên phụ trách",
+        staffSub: "Thông tin liên hệ nhận email nhắc việc bảo trì định kỳ",
+        historyTitle: "Lịch sử thay đổi thời gian thực",
+        historySub: "Ghi nhận thao tác cập nhật dữ liệu giữa các thiết bị",
+        modalTitle: "Thêm thiết bị / Công việc bảo trì",
+        cancelBtn: "Hủy",
+        saveBtn: "Lưu",
+        stOk: "Bình thường",
+        stSoon: "Sắp đến hạn",
+        stLate: "Quá hạn",
+        sendMail: "Gửi Email",
+        mailSubject: "[Nhắc việc bảo trì] Thiết bị sắp đến hạn:",
+        mailBody: "Chào bạn,\n\nThiết bị sau sắp đến hạn bảo trì, vui lòng chuẩn bị vật tư và kế hoạch thực hiện:\n- Mã thiết bị: {code}\n- Tên thiết bị: {name}\n- Khu vực: {area}\n- Nội dung: {content}\n- Ngày dự kiến: {nextDate}\n\nTrân trọng."
+      },
+      en: {
+        appTitle: "EQUIPMENT MAINTENANCE SYSTEM",
+        syncConfigBtn: "☁️ Sync Settings",
+        resetBtn: "Reset Demo",
+        localNotice: "💡 Currently stored locally per device. Click <strong>☁️ Sync Settings</strong> and enter a Firebase Realtime Database URL so all computers and phones update continuously when anyone makes a change.",
+        tabs: [
+          { id: "overview", label: "Overview" },
+          { id: "logs", label: "Maintenance Logs" },
+          { id: "schedule", label: "Schedule" },
+          { id: "equipment", label: "Equipment" },
+          { id: "staff", label: "Staff" },
+          { id: "reports", label: "Reports" },
+          { id: "history", label: "Change History" },
+          { id: "account", label: "Account" }
+        ],
+        overviewTitle: "System Overview",
+        overviewSub: "Real-time equipment status and maintenance tracking",
+        sendAllEmailBtn: "✉️ Email Due Reminders",
+        addTaskBtn: "+ Create Task",
+        kpiTotal: "Total Equipment",
+        kpiTotalDesc: "Registered equipment",
+        kpiActive: "Operating",
+        kpiActiveDesc: "Normal operating status",
+        kpiSoon: "Due Soon / Overdue",
+        kpiSoonDesc: "Requires maintenance prep",
+        kpiDone: "Completed",
+        kpiDoneDesc: "Processed tasks",
+        upcomingTitle: "Upcoming Maintenance",
+        viewAll: "View all →",
+        recentTitle: "Recent Updates",
+        openHistory: "View history →",
+        colEquip: "Equipment",
+        colCode: "Code",
+        colEquipName: "Equipment Name",
+        colArea: "Area",
+        colContent: "Task Content",
+        colLastDate: "Last Date",
+        colCycle: "Cycle (days)",
+        colNextDate: "Next Due Date",
+        colStatus: "Status",
+        colOwner: "Assignee",
+        colNotify: "Notify",
+        colAction: "Action",
+        colAssignedCount: "Assigned Equipment",
+        excelSub: "Inline editing with instant real-time sync across connected devices",
+        exportBtn: "⬇ Export Excel (CSV)",
+        importBtn: "⬆ Import CSV",
+        filterAll: "All Statuses",
+        filterOk: "Normal",
+        filterSoon: "Due Soon (≤ 7 days)",
+        filterLate: "Overdue",
+        staffTitle: "Maintenance Staff",
+        staffSub: "Contact list for scheduled maintenance email reminders",
+        historyTitle: "Real-Time Change History",
+        historySub: "Tracks edits made across devices",
+        modalTitle: "Add Equipment / Maintenance Task",
+        cancelBtn: "Cancel",
+        saveBtn: "Save",
+        stOk: "Normal",
+        stSoon: "Due Soon",
+        stLate: "Overdue",
+        sendMail: "Send Email",
+        mailSubject: "[Maintenance Reminder] Upcoming due equipment:",
+        mailBody: "Hello,\n\nThe following equipment is due for maintenance soon:\n- Code: {code}\n- Name: {name}\n- Area: {area}\n- Task: {content}\n- Due Date: {nextDate}\n\nBest regards."
+      },
+      zh: {
+        appTitle: "设备维护管理系统",
+        syncConfigBtn: "☁️ 同步设置",
+        resetBtn: "恢复默认",
+        localNotice: "💡 当前仅保存在本机浏览器。点击 <strong>☁️ 同步设置</strong> 并填入 Firebase Realtime Database 地址，即可在电脑和手机之间实时同步任何人的修改。",
+        tabs: [
+          { id: "overview", label: "总览" },
+          { id: "logs", label: "维护日志" },
+          { id: "schedule", label: "维护计划" },
+          { id: "equipment", label: "设备管理" },
+          { id: "staff", label: "员工" },
+          { id: "reports", label: "报表" },
+          { id: "history", label: "变更记录" },
+          { id: "account", label: "账号" }
+        ],
+        overviewTitle: "系统总览",
+        overviewSub: "实时监控设备状态与维护计划执行情况",
+        sendAllEmailBtn: "✉️ 发送到期邮件提醒",
+        addTaskBtn: "+ 新建任务",
+        kpiTotal: "设备总数",
+        kpiTotalDesc: "已登记设备",
+        kpiActive: "正常运行",
+        kpiActiveDesc: "状态正常设备",
+        kpiSoon: "即将到期 / 已逾期",
+        kpiSoonDesc: "需准备维护工作",
+        kpiDone: "已完成",
+        kpiDoneDesc: "已处理任务",
+        upcomingTitle: "即将到期的维护",
+        viewAll: "查看全部 →",
+        recentTitle: "最新更新动态",
+        openHistory: "查看记录 →",
+        colEquip: "设备",
+        colCode: "设备编号",
+        colEquipName: "设备名称",
+        colArea: "区域",
+        colContent: "维护内容",
+        colLastDate: "上次维护",
+        colCycle: "周期(天)",
+        colNextDate: "计划日期",
+        colStatus: "状态",
+        colOwner: "负责人",
+        colNotify: "提醒",
+        colAction: "操作",
+        colAssignedCount: "负责设备数",
+        excelSub: "支持直接编辑，多人在线时实时自动同步",
+        exportBtn: "⬇ 导出 Excel (CSV)",
+        importBtn: "⬆ 导入 CSV",
+        filterAll: "全部状态",
+        filterOk: "正常",
+        filterSoon: "即将到期 (≤ 7天)",
+        filterLate: "已逾期",
+        staffTitle: "维护人员列表",
+        staffSub: "接收定期维护提醒邮件的联系人信息",
+        historyTitle: "实时变更记录",
+        historySub: "记录各终端的修改操作",
+        modalTitle: "新增设备 / 维护任务",
+        cancelBtn: "取消",
+        saveBtn: "保存",
+        stOk: "正常",
+        stSoon: "即将到期",
+        stLate: "已逾期",
+        sendMail: "发送邮件",
+        mailSubject: "[维护提醒] 设备即将到期：",
+        mailBody: "您好，\n\n以下设备即将到达维护日期，请提前做好准备：\n- 设备编号：{code}\n- 设备名称：{name}\n- 区域：{area}\n- 维护内容：{content}\n- 计划日期：{nextDate}\n\n谢谢。"
+      }
+    };
+
+    const STORAGE_KEY = "maint_rt_state_v1";
+    const CLOUD_CFG_KEY = "maint_rt_cloud_cfg_v1";
+    const clientId = "dev_" + Math.random().toString(36).slice(2, 8);
+
+    const defaultState = {
+      rows: [
+        { code: "MAY-001", name: "Máy nén khí trục vít", area: "Xưởng A", content: "Kiểm tra lọc gió, thay dầu máy nén", lastDate: "2026-11-10", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false },
+        { code: "MAY-002", name: "Động cơ băng tải số 2", area: "Dây chuyền 2", content: "Kiểm tra tiếng ồn bất thường ở ổ bi", lastDate: "2026-11-28", cycle: 30, owner: "Trần Thị Bình", email: "binh.tran@company.com", done: true },
+        { code: "MAY-003", name: "Máy bơm nước làm mát", area: "Khu kỹ thuật", content: "Kiểm tra rò rỉ và áp suất đường ống", lastDate: "2026-11-15", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false }
+      ],
+      history: [
+        { time: new Date().toLocaleString("vi-VN"), actor: "Hệ thống", action: "Khởi tạo dữ liệu mẫu" }
+      ],
+      updatedAt: Date.now(),
+      updatedBy: clientId
+    };
+
+    let lang = localStorage.getItem("maint_lang") || "vi";
+    let currentTab = "overview";
+    let cloudCfg = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "null") || {
+      actor: localStorage.getItem("maint_actor") || "Thành viên",
+      dbUrl: "",
+      room: "maintenance_board_v1"
+    };
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(defaultState);
+    let pollTimer = null;
+    let sseSource = null;
+
+    function addLog(actionText) {
+      state.history = [
+        {
+          time: new Date().toLocaleString("vi-VN"),
+          actor: cloudCfg.actor || "Thành viên",
+          action: actionText
+        },
+        ...(state.history || [])
+      ].slice(0, 50);
+    }
+
+    function setSyncStatus(mode, label) {
+      const pill = document.getElementById("syncPill");
+      const txt = document.getElementById("syncText");
+      pill.className = "sync-pill " + mode;
+      txt.innerText = label;
+    }
+
+    function getRealtimeEndpoint() {
+      const base = (cloudCfg.dbUrl || "").trim().replace(/\/+$/, "");
+      const room = (cloudCfg.room || "maintenance_board_v1").trim().replace(/^\/+|\/+$/g, "");
+      if (!base) return "";
+      return `${base}/${room}.json`;
+    }
+
+    async function persistState(actionDescription = "Cập nhật dữ liệu") {
+      if (actionDescription) addLog(actionDescription);
+      state.updatedAt = Date.now();
+      state.updatedBy = clientId;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+
+      const endpoint = getRealtimeEndpoint();
+      if (!endpoint) return;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        setSyncStatus("live", "Realtime: Đã đồng bộ");
+      } catch (err) {
+        setSyncStatus("err", "Lỗi đồng bộ Cloud");
+      }
+    }
+
+    function applyRemoteState(remoteData) {
+      if (!remoteData || !Array.isArray(remoteData.rows)) return;
+      if (remoteData.updatedBy === clientId && remoteData.updatedAt === state.updatedAt) return;
+      if ((remoteData.updatedAt || 0) !== (state.updatedAt || 0)) {
+        state = {
+          rows: remoteData.rows,
+          history: Array.isArray(remoteData.history) ? remoteData.history : [],
+          updatedAt: remoteData.updatedAt || Date.now(),
+          updatedBy: remoteData.updatedBy || "remote"
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+      }
+    }
+
+    function startRealtimeListener() {
+      if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      const endpoint = getRealtimeEndpoint();
+      document.getElementById("localBanner").classList.toggle("hidden", Boolean(endpoint));
+
+      if (!endpoint) {
+        setSyncStatus("local", "Chế độ máy cục bộ");
+        return;
+      }
+
+      setSyncStatus("live", "Realtime: Đang kết nối...");
+
+      // 1. Server-Sent Events (SSE) đẩy cập nhật tức thì từ Firebase Realtime Database
+      try {
+        sseSource = new EventSource(endpoint);
+        sseSource.addEventListener("put", (e) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (payload && payload.data) {
+              applyRemoteState(payload.data);
+              setSyncStatus("live", "Realtime: Đang trực tuyến");
+            }
+          } catch (_) {}
+        });
+        sseSource.addEventListener("patch", async () => {
+          try {
+            const r = await fetch(endpoint);
+            if (r.ok) applyRemoteState(await r.json());
+          } catch (_) {}
+        });
+        sseSource.onerror = () => {
+          setSyncStatus("err", "Mất kết nối Realtime");
+        };
+      } catch (_) {}
+
+      // 2. Dự phòng kiểm tra mỗi 3 giây để đảm bảo luôn cập nhật trên mọi trình duyệt mobile
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(endpoint + "?t=" + Date.now(), { cache: "no-store" });
+          if (r.ok) {
+            const data = await r.json();
+            if (data) {
+              applyRemoteState(data);
+              setSyncStatus("live", "Realtime: Đang trực tuyến");
+            }
+          }
+        } catch (_) {}
+      }, 3000);
+    }
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return "";
+      const d = new Date(dateStr + "T00:00:00");
+      if (isNaN(d.getTime())) return "";
+      d.setDate(d.getDate() + (parseInt(days, 10) || 0));
+      return d.toISOString().split("T")[0];
+    }
+
+    function getStatus(nextDateStr) {
+      const t = i18n[lang];
+      if (!nextDateStr) return { key: "ok", label: t.stOk, cls: "badge-ok" };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const next = new Date(nextDateStr + "T00:00:00");
+      const diff = Math.ceil((next - today) / 86400000);
+      if (diff < 0) return { key: "late", label: `${t.stLate} (${Math.abs(diff)}d)`, cls: "badge-late" };
+      if (diff <= 7) return { key: "soon", label: `${t.stSoon} (${diff}d)`, cls: "badge-warn" };
+      return { key: "ok", label: `${t.stOk} (${diff}d)`, cls: "badge-ok" };
+    }
+
+    function changeLang(newLang) {
+      lang = newLang;
+      localStorage.setItem("maint_lang", lang);
+      applyTranslations();
+      renderAll();
+    }
+
+    function applyTranslations() {
+      const t = i18n[lang];
+      document.getElementById("langSelect").value = lang;
+      document.getElementById("actorNameDisplay").innerText = cloudCfg.actor || "Thành viên";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (!t[key]) return;
+        if (key === "localNotice") el.innerHTML = t[key];
+        else el.innerText = t[key];
+      });
+      renderTabs();
+    }
+
+    function renderTabs() {
+      const t = i18n[lang];
+      const nav = document.getElementById("navTabs");
+      nav.innerHTML = t.tabs.map(tab =>
+        `<div class="nav-tab ${currentTab === tab.id ? "active" : ""}" onclick="switchTab('${tab.id}')">${tab.label}</div>`
+      ).join("");
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      renderTabs();
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.add("hidden"));
+      if (tabId === "overview") {
+        document.getElementById("tab-overview").classList.remove("hidden");
+      } else if (["logs", "schedule", "equipment"].includes(tabId)) {
+        document.getElementById("tab-excel").classList.remove("hidden");
+        const tabObj = i18n[lang].tabs.find(x => x.id === tabId);
+        document.getElementById("excelSectionTitle").innerText = tabObj ? tabObj.label : "";
+      } else if (tabId === "staff") {
+        document.getElementById("tab-staff").classList.remove("hidden");
+      } else if (tabId === "history") {
+        document.getElementById("tab-history").classList.remove("hidden");
+      } else {
+        document.getElementById("tab-simple").classList.remove("hidden");
+        const tabObj = i18n[lang].tabs.find(x => x.id === tabId);
+        document.getElementById("simpleTitle").innerText = tabObj ? tabObj.label : "";
+        document.getElementById("simpleContent").innerHTML = `<p>${i18n[lang].overviewSub} (${state.rows.length} ${i18n[lang].kpiTotal.toLowerCase()}).</p>`;
+      }
+      renderAll();
+    }
+
+    function sendEmailForRow(idx) {
+      const r = state.rows[idx];
+      if (!r.email) {
+        alert("Chưa có email nhân viên!");
+        return;
+      }
+      const nextDate = addDays(r.lastDate, r.cycle);
+      const t = i18n[lang];
+      const subject = encodeURIComponent(`${t.mailSubject} ${r.code} - ${r.name}`);
+      const bodyText = t.mailBody
+        .replace("{code}", r.code)
+        .replace("{name}", r.name)
+        .replace("{area}", r.area)
+        .replace("{content}", r.content)
+        .replace("{nextDate}", nextDate);
+      window.location.href = `mailto:${r.email}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
+    }
+
+    function sendBulkEmail() {
+      const dueRows = state.rows.map((r, i) => ({ r, i, st: getStatus(addDays(r.lastDate, r.cycle)) }))
+        .filter(x => (x.st.key === "soon" || x.st.key === "late") && x.r.email);
+      if (!dueRows.length) {
+        alert("Không có thiết bị nào sắp đến hạn / quá hạn có email!");
+        return;
+      }
+      const emails = [...new Set(dueRows.map(x => x.r.email))].join(",");
+      const listText = dueRows.map(x => `- ${x.r.code} (${x.r.name}): ${addDays(x.r.lastDate, x.r.cycle)} [${x.r.owner}]`).join("\n");
+      const subject = encodeURIComponent(i18n[lang].mailSubject + " (" + dueRows.length + ")");
+      const body = encodeURIComponent(listText);
+      window.location.href = `mailto:${emails}?subject=${subject}&body=${body}`;
+    }
+
+    function renderOverview() {
+      let ok = 0, due = 0, done = 0;
+      const upcomingBody = document.getElementById("overviewUpcoming");
+      const feed = document.getElementById("overviewFeed");
+      upcomingBody.innerHTML = "";
+      feed.innerHTML = "";
+
+      state.rows.forEach((r, idx) => {
+        const nextDate = addDays(r.lastDate, r.cycle);
+        const st = getStatus(nextDate);
+        if (st.key === "ok") ok++; else due++;
+        if (r.done) done++;
+
+        if (idx < 5) {
+          upcomingBody.innerHTML += `
+            <tr>
+              <td><strong>${r.code}</strong><br><span style="color:var(--muted);font-size:12px;">${r.name}</span></td>
+              <td>${r.content}</td>
+              <td>${nextDate}</td>
+              <td><span class="badge ${st.cls}">${st.label}</span></td>
+              <td><button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️ ${i18n[lang].sendMail}</button></td>
+            </tr>
+          `;
+        }
+      });
+
+      (state.history || []).slice(0, 5).forEach(h => {
+        feed.innerHTML += `
+          <div class="feed-item">
+            <div class="feed-dot"></div>
+            <div>
+              <div class="feed-title">${h.action}</div>
+              <div class="feed-sub">${h.actor} · ${h.time}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("kpi-total").innerText = state.rows.length;
+      document.getElementById("kpi-ok").innerText = ok;
+      document.getElementById("kpi-due").innerText = due;
+      document.getElementById("kpi-done").innerText = done;
+    }
+
+    function renderExcelTable() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const filter = document.getElementById("statusFilter").value;
+      const tbody = document.getElementById("excelBody");
+      tbody.innerHTML = "";
+
+      state.rows.forEach((r, idx) => {
+        const nextDate = addDays(r.lastDate, r.cycle);
+        const st = getStatus(nextDate);
+        const matchText = [r.code, r.name, r.area, r.content, r.owner, r.email].join(" ").toLowerCase().includes(q);
+        const matchStatus = filter === "all" || st.key === filter;
+        if (!matchText || !matchStatus) return;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
+          <td><input type="date" value="${r.lastDate}" onchange="updateField(${idx}, 'lastDate', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
+          <td>${nextDate}</td>
+          <td><span class="badge ${st.cls}">${st.label}</span></td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️</button>
+            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStaff() {
+      const map = {};
+      state.rows.forEach((r, idx) => {
+        const key = r.owner || "N/A";
+        if (!map[key]) map[key] = { owner: key, email: r.email, count: 0, firstIdx: idx };
+        map[key].count++;
+      });
+      document.getElementById("staffBody").innerHTML = Object.values(map).map(s => `
+        <tr>
+          <td><strong>${s.owner}</strong></td>
+          <td>${s.email || "-"}</td>
+          <td>${s.count}</td>
+          <td><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="sendEmailForRow(${s.firstIdx})">✉️ ${i18n[lang].sendMail}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderHistory() {
+      const el = document.getElementById("historyList");
+      el.innerHTML = (state.history || []).map(h => `
+        <div class="feed-item">
+          <div class="feed-dot"></div>
+          <div>
+            <div class="feed-title">${h.action}</div>
+            <div class="feed-sub">${h.actor} · ${h.time}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateField(idx, field, val) {
+      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
+      if (state.rows[idx][field] === cleanVal) return;
+      state.rows[idx][field] = cleanVal;
+      persistState(`Sửa ${state.rows[idx].code} (${field})`);
+    }
+
+    function deleteRow(idx) {
+      const removed = state.rows[idx];
+      state.rows.splice(idx, 1);
+      persistState(`Xóa thiết bị ${removed ? removed.code : ""}`);
+    }
+
+    function openTaskModal() {
+      document.getElementById("mLastDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("taskModal").classList.add("open");
+    }
+    function closeTaskModal() {
+      document.getElementById("taskModal").classList.remove("open");
+    }
+    function saveTaskModal() {
+      const code = document.getElementById("mCode").value || `MAY-00${state.rows.length + 1}`;
+      state.rows.push({
+        code,
+        name: document.getElementById("mName").value || "Thiết bị mới",
+        area: document.getElementById("mArea").value || "Xưởng A",
+        lastDate: document.getElementById("mLastDate").value,
+        cycle: parseInt(document.getElementById("mCycle").value, 10) || 30,
+        owner: document.getElementById("mOwner").value || "Nhân viên",
+        email: document.getElementById("mEmail").value || "",
+        content: document.getElementById("mContent").value || "",
+        done: false
+      });
+      closeTaskModal();
+      persistState(`Thêm thiết bị ${code}`);
+    }
+
+    function openCloudModal() {
+      document.getElementById("cfgActor").value = cloudCfg.actor || "";
+      document.getElementById("cfgDbUrl").value = cloudCfg.dbUrl || "";
+      document.getElementById("cfgRoom").value = cloudCfg.room || "maintenance_board_v1";
+      document.getElementById("cloudModal").classList.add("open");
+    }
+    function closeCloudModal() {
+      document.getElementById("cloudModal").classList.remove("open");
+    }
+    async function saveCloudConfig() {
+      cloudCfg = {
+        actor: document.getElementById("cfgActor").value.trim() || "Thành viên",
+        dbUrl: document.getElementById("cfgDbUrl").value.trim(),
+        room: document.getElementById("cfgRoom").value.trim() || "maintenance_board_v1"
+      };
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+      localStorage.setItem("maint_actor", cloudCfg.actor);
+      document.getElementById("actorNameDisplay").innerText = cloudCfg.actor;
+      closeCloudModal();
+      startRealtimeListener();
+
+      const endpoint = getRealtimeEndpoint();
+      if (endpoint) {
+        try {
+          const res = await fetch(endpoint + "?t=" + Date.now(), { cache: "no-store" });
+          const remote = await res.json();
+          if (remote && Array.isArray(remote.rows)) {
+            applyRemoteState(remote);
+          } else {
+            await persistState("Đồng bộ dữ liệu ban đầu lên Cloud");
+          }
+        } catch (_) {
+          setSyncStatus("err", "Lỗi kết nối URL");
+        }
+      }
+    }
+    function disableCloudSync() {
+      cloudCfg.dbUrl = "";
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+      closeCloudModal();
+      startRealtimeListener();
+    }
+
+    function resetDemo() {
+      state = structuredClone(defaultState);
+      persistState("Khôi phục dữ liệu mẫu");
+    }
+
+    function exportCSV() {
+      const headers = ["Ma TB", "Ten thiet bi", "Khu vuc", "Noi dung", "Ngay gan nhat", "Chu ky", "Ngay du kien", "Nhan vien", "Email"];
+      const lines = [headers.join(",")];
+      state.rows.forEach(r => {
+        const vals = [r.code, r.name, r.area, r.content, r.lastDate, r.cycle, addDays(r.lastDate, r.cycle), r.owner, r.email]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+        lines.push(vals.join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quan_ly_bao_tri.csv";
+      a.click();
+    }
+
+    function importCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+          if (cols.length >= 2) {
+            imported.push({
+              code: cols[0] || `MAY-${i}`,
+              name: cols[1] || "",
+              area: cols[2] || "",
+              content: cols[3] || "",
+              lastDate: cols[4] || "",
+              cycle: parseInt(cols[5], 10) || 30,
+              owner: cols[7] || "",
+              email: cols[8] || "",
+              done: false
+            });
+          }
+        }
+        if (imported.length) {
+          state.rows = imported;
+          persistState(`Nhập ${imported.length} dòng từ CSV`);
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderExcelTable();
+      renderStaff();
+      renderHistory();
+    }
+
+    applyTranslations();
+    renderAll();
+    startRealtimeListener();
+  </script>
+</body>
+</html>
